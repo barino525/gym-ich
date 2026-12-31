@@ -57,7 +57,7 @@ const forecast = (key, now) => {
   let gain = 0, idle = 0, load = loadAt(id, base, 0), window = setsIn(id, base.day);
   for (let d = base.day + 1; d <= now; d++) { window += setsOn(id, d) - setsOn(id, d - 7); idle = setsOn(id, d) ? 0 : idle + 1; gain = Math.max(gain + dayGain(base, window, idle, (d - base.first) / 7), -0.2); load = loadAt(id, base, gain); }
   // Blick nach vorn mit dem eigenen Schnitt der letzten 4 Wochen
-  const weeks = Math.min(Math.max((now - base.first + 1) / 7, 1), 4), avg = setsIn(id, now, 28) / weeks, goal = base.kg ? Math.round((base.kg + stepKg(id, base.kg)) * 10) / 10 : 0, want = base.kg ? base.r : base.r + 2, next = nextOf(id, base, load); let days = null;
+  const weeks = Math.min(Math.max((now - base.first + 1) / 7, 1), 4), avg = setsIn(id, now, 28) / weeks, goal = base.kg ? Math.round((base.kg + stepKg(id, base.kg)) * 10) / 10 : 0, want = base.kg ? base.r : base.r + 2, raw = nextOf(id, base, load), kgBack = idle > 21 && base.kg ? roundKg(key, base.kg * 0.9) : 0, next = kgBack && kgBack < base.kg ? { kg: kgBack, r: base.r, up: false, why: `Nach ${Math.floor(idle / 7)} Wochen Pause` } : easyOn(now) ? null : raw; let days = null;
   if (avg > 0) for (let i = 1, g = gain; i <= 365; i++) { g += dayGain(base, avg, 0, (now + i - base.first) / 7); if (repsAt(base, g, goal) >= want - 0.001) { days = i; break; } }
   return { kg: base.kg, r: base.r, next, gain, goal, want, days, avg, up: !!next?.up };
 };

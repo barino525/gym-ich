@@ -1,6 +1,6 @@
 "use strict";
 // ---------- Speicher: alles bleibt auf diesem Gerät ----------
-const KEY = "gym-ich", FRESH = () => ({ days: {}, log: {}, weeks: {}, health: {}, quests: {}, bank: null, hero: null, n: 0, off: null, food: 0, saved: null, ego: null, diary: {}, habits: [], hist: {}, lifts: {}, exp: null, start: null, goals: { gym: 2, run: 75, sleep: 7 }, me: {}, tests: {}, friends: [], uid: null, live: null, quotes: [], only: false, cups: {}, card: cleanCard(null) });
+const KEY = "gym-ich", FRESH = () => ({ days: {}, log: {}, weeks: {}, health: {}, quests: {}, bank: null, hero: null, n: 0, off: null, food: 0, saved: null, ego: null, diary: {}, habits: [], hist: {}, lifts: {}, exp: null, start: null, goals: { gym: 2, run: 75, sleep: 7 }, me: {}, tests: {}, friends: [], uid: null, live: null, quotes: [], only: false, cups: {}, card: cleanCard(null), easy: { d: null, no: null } });
 const isMap = x => x !== null && typeof x === "object" && !Array.isArray(x);
 const tenth = (x, low, high) => Math.min(Math.max(Math.round((Number.isFinite(+x) ? +x : 0) * 10) / 10, low), high);
 const whole = (x, low, high, or = low) => Number.isFinite(+x) ? Math.min(Math.max(Math.round(+x), low), high) : or;
@@ -25,7 +25,7 @@ const clean = raw => {
   s.ego = { name: typeof e.name === "string" ? e.name.slice(0, 20) : "", head: HEROES[e.head] ? +e.head : 0, color: whole(e.color, 0, COLORS.length - 1), suit: e.v === 6 ? whole(e.suit, 0, SUITS.length - 1) : 0, back: e.v === 6 ? whole(e.back, 0, BACKS.length - 1) : 0, eyes: whole(e.eyes, 0, EYES.length - 1), form: whole(e.form ?? (e.head === HER ? 1 : 0), 0, 1), build: whole(e.build ?? 1, 0, 2), own: cleanOwn(e.own), v: 6 };
   if (isMap(raw.start) && Number.isFinite(raw.start.day)) s.start = { day: whole(raw.start.day, 0, today(ctxNow())), a: Array.from({ length: QUIZ.length }, (_, i) => whole(raw.start.a?.[i], 0, 3)) };
   s.me = cleanMe(raw.me); s.tests = cleanTests(raw.tests, today(ctxNow())); s.uid = /^[a-z0-9]{8}$/.test(raw.uid) ? raw.uid : null; s.friends = (Array.isArray(raw.friends) ? raw.friends : []).map(x => cleanFriend(x, true)).filter(Boolean).slice(0, 30);
-  s.quotes = cleanQuotes(raw.quotes); s.only = raw.only === true && s.quotes.length > 0; s.cups = cleanCups(raw.cups, today(ctxNow())); s.card = cleanCard(raw.card); s.live = cleanLive(raw.live, today(ctxNow())); s.lifts = cleanLifts(raw.lifts, today(ctxNow())); s.exp = [0, 1, 2].includes(raw.exp) ? raw.exp : null;
+  s.quotes = cleanQuotes(raw.quotes); s.only = raw.only === true && s.quotes.length > 0; s.cups = cleanCups(raw.cups, today(ctxNow())); s.card = cleanCard(raw.card); s.easy = cleanEasy(raw.easy, today(ctxNow())); s.live = cleanLive(raw.live, today(ctxNow())); s.lifts = cleanLifts(raw.lifts, today(ctxNow())); s.exp = [0, 1, 2].includes(raw.exp) ? raw.exp : null;
   s.food = whole(raw.food, 0, 2); s.saved = Number.isFinite(raw.saved) ? raw.saved : null;
   return s;
 };
@@ -69,11 +69,14 @@ const advice = ctx => {
   if (last != null && now - last > 4) add(85, "Heute reicht ein kurzes Training", `Dein letztes war vor ${now - last} Tagen. 20 Minuten bringen dich zurück.`);
   if (age > 6) { const lifts = week.filter(d => sportMin(ctx, d, true)).length, run = week.reduce((n, d) => n + sportMin(ctx, d, false), 0); if (lifts < g.gym) add(70, `Plan noch ${g.gym - lifts}x Kraft ein`, `In den letzten 7 Tagen waren es ${lifts}, dein Ziel ist ${g.gym}x.`); if (run < g.run) add(50, `Noch ${g.run - run} Min. Ausdauer`, `In den letzten 7 Tagen waren es ${run} Min., dein Ziel sind ${g.run}.`); }
   const ups = KEYS.map(key => [{ name: sayName(key) }, forecast(key, now)]).filter(x => x[1]?.up); if (ups.length) add(75, `${ups[0][0].name}: versuch ${sayLoad(ups[0][1].next)}`, ups.length > 1 ? `Auch ${ups.slice(1, 4).map(x => `${x[0].name} ${sayLoad(x[1].next)}`).join(", ")}.` : ups[0][1].next.why + ". Schaffst du es nicht sauber, bleib noch beim alten.");
-  const base = Object.values(state.lifts).map(x => x.first); if (base.length && now - Math.min(...base) > 13) { const sets = MUSCLES.map(m => [m, loadIn(m.id, now, 14) / 2]), much = sets.find(x => x[1] > 20), low = sets.filter(x => [...BIG, "side"].includes(x[0].id) && wayFor(x[0].id) != null).sort((a, b) => a[1] - b[1])[0]; if (much) add(58, `${much[0].name}: weniger Sätze`, `Im Schnitt ${dec(much[1])} pro Woche. Über 20 bringen kaum noch etwas.`); if (low[1] < goalSets() / 2) add(56, `${low[0].name}: mehr Sätze`, `Im Schnitt ${dec(low[1])} pro Woche. Dein Ziel sind ${goalSets()}.`); }
+  const base = Object.values(state.lifts).map(x => x.first); if (base.length && now - Math.min(...base) > 13) { const sets = MUSCLES.map(m => [m, loadIn(m.id, now, 14) / 2]), much = sets.find(x => x[1] > 20), low = sets.filter(x => [...BIG, "side"].includes(x[0].id) && wayFor(x[0].id) != null).sort((a, b) => a[1] - b[1])[0]; if (much) add(58, `${much[0].name}: weniger Sätze`, `Im Schnitt ${dec(much[1])} pro Woche. Über 20 bringen kaum noch etwas.`); if (low && low[1] < goalSets() / 2 && !easyNear(now)) add(56, `${low[0].name}: mehr Sätze`, `Im Schnitt ${dec(low[1])} pro Woche. Dein Ziel sind ${goalSets()}.`); }
+  const trace = traceOf(), tired = tiredOf(ctx), stuck = Object.keys(trace).map(key => [key, stuckOf(key, now, trace)]).filter(x => x[1]);
+  if (tired.length) add(90, "Leichte Woche einlegen", `${tired.slice(0, 2).map(exOf).join(" und ")} sind schwächer geworden. Übernehmen kannst du sie unter Training.`);
+  if (stuck.length && !tired.length) add(80, `${exOf(stuck[0][0])}: seit ${stuck[0][1].weeks} Wochen gleich`, helpFor(stuck[0][0], now, stuck[0][1]).text);
   const due = testsNow().filter(t => !dueIn(t, now)); if (due.length && k.days) add(45, "Zeit für den Stärke-Test", "So siehst du, ob dein Training wirkt.");
   if (!k.days) add(30, "Trag dein erstes Training ein", "Damit fängt dein Gym-Me an zu wachsen.");
   if (!out.length) add(1, "Weiter so", "In deinen Einträgen fällt gerade nichts auf, was du ändern müsstest.");
-  return out.sort((a, b) => b[0] - a[0]).slice(0, 2);
+  return out.sort((a, b) => b[0] - a[0]).slice(0, 3);
 };
 
 // ---------- Bilder ----------
@@ -180,7 +183,7 @@ const maker = () => { const label = PARTS.find(x => x[0] === part)[1], pickSeg =
 const QUIZ = [["Wie lange trainierst du schon?", () => ["Ich fange gerade an", "Unter 1 Jahr", "1 bis 3 Jahre", "Über 3 Jahre"]], ["Wie oft machst du Krafttraining?", () => ["Gar nicht", "1 bis 2x pro Woche", "3 bis 4x pro Woche", "5x oder öfter"]], ["Wie viel Ausdauer pro Woche?", () => ["Keine", "Bis 1 Stunde", "1 bis 2,5 Stunden", "Mehr"]], ["Wie regelmäßig in den letzten 3 Monaten?", () => ["Kaum", "Mit längeren Pausen", "Fast jede Woche", "Jede Woche"]], ["Wie viele Liegestütze schaffst du am Stück?", form => form ? ["0 bis 2", "3 bis 10", "11 bis 20", "Mehr als 20"] : ["0 bis 5", "6 bis 15", "16 bis 30", "Mehr als 30"]], ["Was ist dein Ziel?", () => AIMS.map(x => x[0])], ["Wo trainierst du?", () => PLACES], ["Wie oft möchtest du ins Training?", () => ["2x pro Woche", "3x pro Woche", "4x pro Woche", "5x pro Woche"]]];
 const goalsOf = a => ({ gym: a[7] + 2, run: [30, 60, 90, 150][a[2]], sleep: 7 });
 const quizView = () => { const { i, a } = quiz, form = (state.hero == null ? draft : state.ego).form; if (i < 0) return bodyPage(); if (i < QUIZ.length) return `<div class="row"><button class="icon" data-a="quizBack" aria-label="Zurück">${icon("left")}</button><div class="bar thin grow" style="margin:0"><i style="width:${(i + 2) / (QUIZ.length + 1) * 100}%"></i></div><span class="gray s num" style="white-space:nowrap">${i + 2} von ${QUIZ.length + 1}</span></div><h1 style="margin:28px 0 20px">${QUIZ[i][0]}</h1><div class="stack">${QUIZ[i][1](form).map((t, v) => `<button class="second wide answer" data-a="answer" data-v="${v}" aria-pressed="${a[i] === v}">${t}</button>`).join("")}</div>${quiz.redo ? "" : `<p style="text-align:center;margin-top:14px"><button class="link" data-a="skip">Überspringen</button></p>`}`;
-  const g = goalsOf(a), ego = quiz.redo ? state.ego : draft; return `<div class="up"><h1>Alles bereit</h1><div class="stage" style="${backOf(ego)};margin-top:14px">${hero(ego, 1, 0.5)}</div><p class="gray s" style="margin-bottom:16px">Dein Ziel pro Woche: ${g.gym}x Gym und ${g.run} Min. Ausdauer. Beides kannst du ändern. Deinen Rang bekommst du mit dem ersten Stärke-Test.</p><button class="main" data-a="quizOk">${quiz.redo ? "Übernehmen" : "Los geht es"}</button><button class="link" style="margin-top:10px" data-a="quizBack">Zurück</button></div>`; };
+  const g = goalsOf(a), ego = quiz.redo ? state.ego : draft; return `<div class="up"><h1>Alles bereit</h1><div class="stage" style="${backOf(ego)};margin-top:14px">${hero(ego, 1, 0.5)}</div><p class="gray s" style="margin-bottom:16px">Dein Ziel pro Woche: ${g.gym}x Gym und ${g.run} Min. Ausdauer. Beides kannst du ändern. Deinen Rang bekommst du mit dem ersten Stärke-Test.</p><h3>Hast du Schwächen?</h3><p class="gray s" style="margin:-4px 0 0">Wähl bis zu ${MAXWEAK} Muskeln, die mehr bekommen sollen. Du kannst das auch auslassen.</p>${weakChips({ ...quiz.me, place: a[6] })}<div style="height:18px"></div><button class="main" data-a="quizOk">${quiz.redo ? "Übernehmen" : "Los geht es"}</button><button class="link" style="margin-top:10px" data-a="quizBack">Zurück</button></div>`; };
 const showQuiz = () => { if (state.hero == null) { render(); scrollTo(0, 0); } else open(top_("Deine Angaben") + quizView()); };
 const startView = () => quiz ? quizView() : `<h1>Erstell dein Gym-Me</h1><p class="gray" style="margin:6px 0 16px">Es wächst mit deinem Training.</p>${installCard()}${maker()}
 <button class="main" style="margin-top:18px" data-a="ask">Weiter</button>
@@ -272,6 +275,7 @@ const download = (blob, name) => { const a = document.createElement("a"), url = 
 let ready = null;
 
 const ACTIONS = {
+  ...TIPACTIONS, ...MOVEACTIONS,
   ...ARENAACTIONS,
   tab(d) { tab = d.t; render(); scrollTo(0, 0); }, close, redraw: render,
   part(d) { part = d.v; group = null; remake(); }, group(d) { group = d.v; remake(); }, mixOf(d) { swapKind = d.v; remake(); }, plain() { past.push({ ...draft }); draft.own = undefined; remake(); },

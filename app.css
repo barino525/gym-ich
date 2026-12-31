@@ -159,3 +159,11 @@ nav button{padding:6px 0;font-size:11.5px}
 .arena{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .arenaGo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:inherit}.arenaGo .grow>*{display:block}.faces{display:flex;flex:none}.faces .face+.face{margin-left:-20px}.faces .face{box-shadow:0 0 0 2px var(--card)}
 .against{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;text-align:center}.stand{display:block;aspect-ratio:3/4;border-radius:18px;overflow:hidden;margin-bottom:8px}.stand svg{width:100%;height:100%;display:block}
+
+/* Bewegte Übungsbilder, Tipps und Schwerpunkt */
+.pic{position:relative}.pic>b{position:absolute;left:4px;top:4px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#121214;font-size:12px;line-height:18px;text-align:center}
+button.exbig{display:block;width:100%;margin-bottom:0;border-radius:18px 18px 0 0}button.exbig.held{opacity:.75}.exbig .pair{display:grid;grid-template-columns:1fr 20px 1fr;align-items:center;height:100%}
+.phase{display:flex;gap:6px;background:#15161A;border-radius:0 0 18px 18px;padding:0 10px 10px;margin-bottom:10px}.phase span{flex:1;text-align:center;color:var(--gray);padding:6px 4px;border-radius:10px;line-height:1.25}.phase .on{background:#FF8A1F2e;color:#FFC68A;font-weight:600}
+.easy{margin-bottom:12px}.up .region{text-align:left}
+.need.fokus{background:#FF8A1F;color:#121214}.look{color:#FFC68A}.beat{margin:8px 0}.calc{margin:8px 0}.exrow.now strong{color:var(--accent)}
+.cheer{display:flex;align-items:center;gap:12px}.cheerer{width:64px;height:64px;border-radius:14px;overflow:hidden;flex:none;animation:cheer .7s ease-out 3}.cheerer svg{width:100%;height:100%;display:block}@keyframes cheer{40%{transform:translateY(-8px) scale(1.06)}}@media (prefers-reduced-motion:reduce){.cheerer{animation:none}}
