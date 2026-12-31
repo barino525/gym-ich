@@ -233,7 +233,7 @@ const line_go = (a, text, value = "", cls = "") => `<li><button data-a="${a}" cl
 const moreView = (ctx, k) => { const off = state.off;
   return `<div class="row"><button class="icon" data-a="tab" data-t="me" aria-label="Zurück">${icon("left")}</button><h1 class="grow" style="font-size:26px">Einstellungen</h1></div>
 ${asApp() ? "" : `<ul class="group">${line_go("install", "Als App installieren")}</ul>`}<h3>Hilfe</h3><ul class="group">${line_go("how", "So geht es")}</ul><h3>Du</h3><ul class="group">${line_go("mine", "Deine Angaben")}${line_go("setup", "Startgewichte")}${line_go("ego", "Alter Ego")}${line_go("card", "Profil")}${line_go("quotes", "Zitate")}${line_go("goals", "Wochenziele", `${state.goals.gym}x Gym`)}${line_go("ask", "Fragen neu beantworten")}${line_go("off", "Urlaub oder krank", off ? `ab ${sayDay(dayOf(off.date), "de-DE", { day: "numeric", month: "short" })}` : "")}${extras().length >= LOCKED.length ? "" : line_go("code", "Code eingeben")}</ul>
-<h3>Speicher</h3><ul class="group">${line_go("copies", "Früheren Stand holen")}${line_go("backup", "Umzugsdatei speichern", state.saved ? new Date(state.saved).toLocaleDateString("de-DE") : "")}${line_go("load", "Umzugsdatei laden")}</ul><p class="foot">Alles wird automatisch auf diesem Gerät gespeichert. Die Umzugsdatei brauchst du nur für ein neues Handy oder falls dieses verloren geht. Gib sie nicht weiter.</p>
+<h3>Speicher</h3><ul class="group">${line_go("copies", "Früheren Stand holen")}${line_go("backup", "Umzugsdatei speichern", state.saved ? new Date(state.saved).toLocaleDateString("de-DE") : "")}${line_go("load", "Umzugsdatei laden")}</ul><p class="foot">Alles wird automatisch auf diesem Gerät gespeichert. Nur wenn du deine Figur in der Arena zeigst, liegt sie auch im Netz. Die Umzugsdatei brauchst du nur für ein neues Handy oder falls dieses verloren geht. Gib sie nicht weiter.</p>
 <h3>Regeln</h3><details class="group"><summary>So gibt es XP</summary><ul class="trail">${[...WAYS_XP.slice(0, 4), (x => x[4] ? ["Ab " + (x[3] + 1) + " Tagen Pause", "−" + x[4] + " pro Tag"] : ["Pause am Anfang", "kein Abzug"])(RANKS[rankAt(k.xp)])].map(([a, b]) => `<li><span class="grow">${a}</span><strong>${b}</strong></li>`).join("")}</ul><p class="gray s">XP zeigen deinen Fleiß. Den Rang bestimmt nur dein Stärke-Test.</p></details><details class="group"><summary>Ränge</summary><ul class="trail">${RANKS.map((r, i) => `<li><strong class="grow" style="color:${r[1]}">${r[0]}${i === k.r && !k.none ? " (du)" : ""}</strong><span class="num">ab ${CUTS[i]} %</span></li>`).join("")}</ul><p class="gray s">Der Durchschnitt deiner Tests: So viele gemessene Personen deines Alters sind schwächer. Die Grenzen haben wir festgelegt.</p></details>
 <ul class="group" style="margin-top:26px">${line_go("wipe", "Alles löschen", "", "minus")}</ul>
 <p class="foot">Hör auf deinen Körper. Die App ersetzt keinen ärztlichen Rat. Erholungszeiten und Prozente sind Schätzwerte. Fassung 1.0</p>`; };
@@ -272,6 +272,7 @@ const download = (blob, name) => { const a = document.createElement("a"), url = 
 let ready = null;
 
 const ACTIONS = {
+  ...ARENAACTIONS,
   tab(d) { tab = d.t; render(); scrollTo(0, 0); }, close, redraw: render,
   part(d) { part = d.v; group = null; remake(); }, group(d) { group = d.v; remake(); }, mixOf(d) { swapKind = d.v; remake(); }, plain() { past.push({ ...draft }); draft.own = undefined; remake(); },
   pick(d) { past.push({ ...draft }); const key = d.f ?? part, v = +d.v; if (key === "head") { if (draft.head !== v) { if (v === HER) draft.form = 1; else if (draft.head === HER) draft.form = 0; } draft = dress(v); } else if (key === "style") draft.own = cleanOwn({ ...without(draft.own, HUES), ...STYLES[v]?.[1] }); else if (["body", "gear", "hat", "face", "fx"].includes(key)) setOwn(key, key === "body" && v === draft.head || key === "gear" && v === draft.head ? undefined : v); else { draft[key] = v; if (HUE_OF[key]) draft.own = cleanOwn(without(draft.own, HUE_OF[key])); } remake(); },
@@ -311,7 +312,7 @@ const ACTIONS = {
   async backup() { const at = state.saved; state.saved = Date.now(); const file = new File([JSON.stringify({ app: KEY, version: 1, state })], "gym-me-sicherung.json", { type: "application/json" }), hand = matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] }); if (hand) try { await navigator.share({ files: [file] }); } catch (e) { if (e.name === "AbortError") { state.saved = at; return; } download(file, file.name); } else download(file, file.name); save(); render(); },
   load() { $("#file").value = ""; $("#file").click(); },
   wipe() { open(top_("Wirklich alles löschen?") + `<p class="gray" style="margin:8px 0 16px">Rang, XP und alle Einträge sind dann weg. Das lässt sich nicht rückgängig machen.</p><button class="main" style="background:#FF6B5E" data-a="wipeOk">Alles löschen</button><button class="second wide" style="margin-top:8px" data-a="close">Abbrechen</button>`); },
-  async wipeOk() { close(); state = FRESH(); save(); copyWipe(); draft = { ...PLAIN }; past = []; quiz = null; part = "head"; tab = "me"; render(); scrollTo(0, 0); },
+  async wipeOk() { close(); if (arena.on || arena.gone) arenaDrop(); state = FRESH(); save(); copyWipe(); draft = { ...PLAIN }; past = []; quiz = null; part = "head"; tab = "me"; render(); scrollTo(0, 0); },
   async restoreOk() { const s = form.state; await copyBefore(); state = s; broken = false; tidy(); save(); close(); tab = "me"; back = 0; render(); scrollTo(0, 0); toast("Stand geladen"); },
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) { if (state.hero != null && shownDay !== today(ctxNow())) { tidy(); save(); render(); } ACTIONS[b.dataset.a](b.dataset); } else if (e.target === sheet) close(); });
@@ -328,3 +329,5 @@ if (state.hero != null) { tidy(); save(); }
 render();
 if (state.hero == null) rescue(); else navigator.storage?.persist?.().catch(() => {});
 keepFresh();
+arena = arenaRead();
+arenaSync();
