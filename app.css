@@ -103,7 +103,7 @@ textarea,input[type=number]{width:100%;background:var(--well);border:0;border-ra
 .lines>li+li{border-top:1px solid #ffffff14}.line{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 0}.line .gray{font-size:15px}
 .info{padding:0 0 12px}.info p{margin:6px 0 12px}.single{margin-top:14px;border-top:1px solid #ffffff14;padding-top:14px}
 .region{margin-top:12px}.region .chips{margin-top:6px}.note{background:var(--well);border-radius:12px;padding:11px 13px;margin-top:12px}
-.week.mus{grid-template-columns:minmax(0,1fr) repeat(7,28px);gap:4px}.week.mus>.s{font-size:13px}.cell{height:26px;border-radius:7px;background:#ffffff0d;display:grid;place-items:center;font-size:12px;font-weight:600}.cell.full{background:var(--accent);color:#121214}.cell.half{background:#6B4A26;color:#fff}
+.week.mus{grid-template-columns:minmax(0,1fr) repeat(7,28px);gap:4px}.week.mus>.s{font-size:13px}.week.mus>.side{padding:0;grid-column:1/-1;font-size:13px;margin-top:8px}.cell{height:26px;border-radius:7px;background:#ffffff0d;display:grid;place-items:center;font-size:12px;font-weight:600}.cell.full{background:var(--accent);color:#121214}.cell.half{background:#6B4A26;color:#fff}
 .setrow{background:var(--well);border-radius:14px;padding:10px 12px}.step.small{background:#ffffff12;width:132px;flex:none}.step.small button{width:44px;height:44px}.setrow input{background:var(--card)}
 @media (max-width:350px){.week.mus{grid-template-columns:minmax(0,1fr) repeat(7,24px);gap:3px}}
 .kilo{display:grid;grid-template-columns:52px 52px minmax(0,1fr) 52px 52px;gap:5px;align-items:center}.kilo button{background:#ffffff14;border-radius:10px;min-height:46px;text-align:center;font-weight:600}.kilo output{text-align:center;font-weight:700;font-size:20px;white-space:nowrap}.kilo small,.step small{font-size:12px;font-weight:500;color:var(--gray)}.step small{display:block;line-height:1}
@@ -180,3 +180,6 @@ dialog[open]{animation:rise .42s cubic-bezier(.32,.72,0,1)}dialog[open]::backdro
 .won .medal{animation:pop .55s cubic-bezier(.34,1.5,.5,1) backwards}.won>div:nth-child(2) .medal{animation-delay:.1s}.won>div:nth-child(n+3) .medal{animation-delay:.2s}@keyframes pop{from{transform:scale(.4) rotate(-10deg);opacity:0}}
 button{transition:transform .18s cubic-bezier(.32,.72,0,1)}
 @media (prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,.won .medal{animation:none}}
+
+.life{display:block;margin:6px 0}.life i{background:#FF5E52}.bossGo .face{width:64px;height:64px;border-radius:16px}.beaten{filter:grayscale(1) brightness(.6)}
+.sins .shut .role svg:not(.i){opacity:.72}
