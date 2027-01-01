@@ -239,6 +239,7 @@ const moreView = (ctx, k) => { const off = state.off;
   return `<div class="row"><button class="icon" data-a="tab" data-t="me" aria-label="Zurück">${icon("left")}</button><h1 class="grow" style="font-size:26px">Einstellungen</h1></div>
 ${asApp() ? "" : `<ul class="group">${line_go("install", "Als App installieren")}</ul>`}<h3>Hilfe</h3><ul class="group">${line_go("how", "So geht es")}</ul><h3>Du</h3><ul class="group">${line_go("mine", "Deine Angaben")}${line_go("setup", "Startgewichte")}${line_go("ego", "Alter Ego")}${line_go("card", "Profil")}${line_go("quotes", "Zitate")}${line_go("goals", "Wochenziele", `${state.goals.gym}x Gym`)}${line_go("ask", "Fragen neu beantworten")}${line_go("off", "Urlaub oder krank", off ? `ab ${sayDay(dayOf(off.date), "de-DE", { day: "numeric", month: "short" })}` : "")}${extras().length >= LOCKED.length ? "" : line_go("code", "Code eingeben")}</ul>
 <h3>Freiwillig</h3><ul class="group">${line_go("link", "Mit Claude verbinden", link ? "an" : "")}</ul><h3>Speicher</h3><ul class="group">${line_go("copies", "Früheren Stand holen")}${line_go("backup", "Umzugsdatei speichern", state.saved ? new Date(state.saved).toLocaleDateString("de-DE") : "")}${line_go("load", "Umzugsdatei laden")}</ul><p class="foot">Alles wird automatisch auf diesem Gerät gespeichert. Die Umzugsdatei brauchst du nur für ein neues Handy oder falls dieses verloren geht. Gib sie nicht weiter.</p>
+${countRows()}
 <h3>Regeln</h3><details class="group"><summary>So gibt es XP</summary><ul class="trail">${[...WAYS_XP.slice(0, 4), (x => x[4] ? ["Ab " + (x[3] + 1) + " Tagen Pause", "−" + x[4] + " pro Tag"] : ["Pause am Anfang", "kein Abzug"])(RANKS[rankAt(k.xp)])].map(([a, b]) => `<li><span class="grow">${a}</span><strong>${b}</strong></li>`).join("")}</ul><p class="gray s">XP zeigen deinen Fleiß. Den Rang bestimmt nur dein Stärke-Test.</p></details><details class="group"><summary>Ränge</summary><ul class="trail">${RANKS.map((r, i) => `<li><strong class="grow" style="color:${r[1]}">${r[0]}${i === k.r && !k.none ? " (du)" : ""}</strong><span class="num">ab ${CUTS[i]} %</span></li>`).join("")}</ul><p class="gray s">Der Durchschnitt deiner Tests: So viele gemessene Personen deines Alters sind schwächer. Die Grenzen haben wir festgelegt.</p></details>
 <ul class="group" style="margin-top:26px">${line_go("wipe", "Alles löschen", "", "minus")}</ul>
 <p class="foot">Hör auf deinen Körper. Die App ersetzt keinen ärztlichen Rat. Erholungszeiten und Prozente sind Schätzwerte. Fassung 1.0</p>`; };
@@ -304,7 +305,7 @@ const ACTIONS = {
   async codeOk() { const el = $("#code"), code = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!code) return el.focus(); if (!globalThis.crypto?.subtle) return toast("Das geht nur über eine sichere Adresse (https)"); let x; try { x = await openOwn(code); } catch (e) { return toast("Der Code stimmt nicht"); } if (!addOwn(x)) return toast("Schon freigeschaltet"); try { localStorage.setItem(KEY + "-extra", JSON.stringify([...extras(), x])); } catch (e) { /* kein Speicher */ } render(); draft = { ...PLAIN, name: state.ego?.name ?? "", head: placeOf(x), suit: whole(x.suit, 0, SUITS.length - 1) }; past = []; part = "head"; remake(true); toast("Freigeschaltet"); },
   goals() { form = { sheet: "goals", ...state.goals }; goalSheet(); }, goal(d) { const [low, high] = { gym: [1, 7], run: [0, 600], sleep: [6, 10] }[d.k]; form[d.k] = tenth(form[d.k] + +d.v, low, high); goalSheet(); },
   goalsOk() { state.goals = { gym: form.gym, run: form.run, sleep: form.sleep }; close(); snap(ctxNow()); save(); render(); toast("Gespeichert"); },
-  ...MOREACTIONS, ...NEWACTIONS, ...KEEPACTIONS, ...LINKACTIONS,
+  ...MOREACTIONS, ...NEWACTIONS, ...KEEPACTIONS, ...LINKACTIONS, ...COUNTACTIONS,
   again() { const b = lastMus(); form.mus = { ...b.mus }; form.uni = waysIn(b); redo(); },
   mus(d) { if (form.mus[d.v]) delete form.mus[d.v]; else { form.mus[d.v] = 3; form.uni[d.v] = lastOne(d.v); } redo(); }, uni(d) { form.uni[d.k] = +d.v; redo(); }, sets(d) { form.mus[d.k] = Math.min(Math.max(form.mus[d.k] + +d.v, 1), 30); redo(); },
   muscle(d) { chosen = chosen === d.v ? null : d.v; render(); }, base(d) { baseSheet(d.v); },
@@ -344,5 +345,5 @@ if (broken) { try { localStorage.setItem(KEY + "-defekt", localStorage.getItem(K
 if (state.hero != null) { tidy(); save(); }
 render();
 if (state.hero == null) rescue(); else navigator.storage?.persist?.().catch(() => {});
-keepFresh(); pull(); linkHash(); duelHash(); readPals();
+keepFresh(); pull(); linkHash(); duelHash(); readPals(); countMe();
 try { localStorage.removeItem("gym-ich-arena"); } catch (e) { /* kein Speicher */ }
