@@ -34,7 +34,9 @@ const paceOf = () => LEVELS[state.exp ?? 0][1], growthOf = sets => 0.22 * Math.s
 // Wiederholungen in Reserve: Bis 3 zählt ein Satz voll, ab 4 nur noch zu 60 % (Richtung nach Robinson 2024, die Zahl ist geschätzt). Bis ans Limit dauert die Erholung länger, mit viel Reserve kürzer
 const hardOf = q => q == null || q < 4 ? 1 : 0.6, tireOf = q => q == null ? 1 : q < 1 ? 1.15 : q > 3 ? 0.85 : 1;
 const effort = (b, id, how) => { let n = 0, sum = 0; for (const x of b.log ?? []) if (!id || idOf(x.key) === id) { n += x.n; sum += x.n * how(x.q); } return n ? sum / n : 1; };
-const realSets = b => Object.fromEntries(Object.entries(b.mus ?? {}).map(([id, n]) => [id, n * effort(b, id, hardOf)]));
+// Zusatzquests aus dem Widget sind leicht und weit weg vom Limit: Eine Runde zählt als halber Satz, nach 6 Runden gilt der Muskel als ausgereizt (beides geschätzt)
+const isQuest = b => b.k === "todo" && b.w === true;
+const realSets = b => Object.fromEntries(Object.entries(b.mus ?? {}).map(([id, n]) => [id, n * (isQuest(b) ? 0.5 : effort(b, id, hardOf))]));
 const setsOn = (id, d) => Math.min((state.days[d] ?? []).reduce((n, b) => n + (b.done && b.mus?.[id] ? realSets(b)[id] : 0), 0), 11);
 const setsIn = (id, end, n = 7) => { let sum = 0; for (let i = 0; i < n; i++) sum += setsOn(id, end - i); return sum; };
 // Mitarbeitende Muskeln zählen anteilig, höchstens halb (wie bei Pelland 2024). Das Arbeitsgewicht rechnet nur mit direkten Sätzen
@@ -44,7 +46,7 @@ const loadOn = (id, d) => Math.min((state.days[d] ?? []).reduce((n, b) => n + lo
 const grown = (id, now, weeks) => { let sum = 0; for (let i = 0; i < weeks; i++) sum += growthOf(loadIn(id, now - i * 7)); return sum; };
 // Erholung: Mehr Sätze brauchen länger, aber nicht doppelt so lang. Wer zu früh wieder trainiert, nimmt die halbe Restzeit mit
 const hoursOf = (id, n) => muscle(id).hours * (n < 1 ? 0.725 * n : Math.min(0.45 + 0.275 * Math.sqrt(n), 1.35)) * (state.exp ? 1 : 1.1);
-const restOf = (id, ctx) => { const day = today(ctx), now = day * 24 + minuteOf(ctx) / 60; let end = 0, total = 1; for (let d = day - 6; d <= day; d++) for (const b of [...(state.days[d] ?? [])].sort((x, y) => x.at - y.at)) { const n = loadOf(b, id); if (n) { const t = Math.min(d * 24 + (b.at + b.len) / 60, now), own = hoursOf(id, n) * effort(b, b.mus[id] ? id : null, tireOf), hours = Math.min(own + Math.max(end - t, 0) / 2, Math.max(own, muscle(id).hours * 1.4)); if (t + hours > end) { end = t + hours; total = hours; } } } const left = end - now; return bothRest(left > 0.25 ? { left, part: Math.min(left / total, 1), end } : null, watchRest(id, ctx)); };
+const restOf = (id, ctx) => { const day = today(ctx), now = day * 24 + minuteOf(ctx) / 60; let end = 0, total = 1, size = 1; for (let d = day - 6; d <= day; d++) for (const b of [...(state.days[d] ?? [])].sort((x, y) => x.at - y.at)) { const n = loadOf(b, id); if (n) { const t = Math.min(d * 24 + (b.at + b.len) / 60, now), own = hoursOf(id, n) * effort(b, b.mus[id] ? id : null, tireOf), hours = Math.min(own + Math.max(end - t, 0) / 2, Math.max(own, muscle(id).hours * 1.4)); if (t + hours > end) { size = isQuest(b) ? Math.min(n / 3 + (end > t ? size * (end - t) / total : 0), 1) : 1; end = t + hours; total = hours; } } } const left = end - now; return bothRest(left > 0.25 ? { left, part: Math.min(left / total, 1) * size, end } : null, watchRest(id, ctx)); };
 // Leicht belastet heißt: nur Bewegung, höchstens ein Viertel. Trainieren geht trotzdem
 const easyRest = r => !r || (r.move === true && r.part <= 0.25);
 const sayRest = (r, ctx) => { const h = Math.ceil(r.end), d = Math.floor(h / 24) - today(ctx); return `${d === 0 ? "heute" : d === 1 ? "morgen" : sayDay(d + today(ctx), "de-DE", { weekday: "long" })}, ${h % 24} Uhr`; };
