@@ -171,3 +171,12 @@ button.exbig{display:block;width:100%;margin-bottom:0;border-radius:18px 18px 0 
 .easy{margin-bottom:12px}.up .region{text-align:left}
 .need.fokus{background:#FF8A1F;color:#121214}.look{color:#FFC68A}.beat{margin:8px 0}.calc{margin:8px 0}.exrow.now strong{color:var(--accent)}
 .cheer{display:flex;align-items:center;gap:12px}.cheerer{width:64px;height:64px;border-radius:14px;overflow:hidden;flex:none;animation:cheer .7s ease-out 3}.cheerer svg{width:100%;height:100%;display:block}@keyframes cheer{40%{transform:translateY(-8px) scale(1.06)}}@media (prefers-reduced-motion:reduce){.cheerer{animation:none}}
+
+/* Freischaltbares */
+.gifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}.gifts>div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;line-height:1.25;min-width:0}.gifts .role{width:100%;margin-bottom:5px;position:relative;border-radius:20px}.shut .role svg:not(.i){opacity:.38}.shut .role i{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;background:#1E1E21D9;display:grid;place-items:center;color:#fff}.shut .role .i{width:15px;height:15px}
+.giftway{background:var(--well);border-radius:16px;padding:12px 14px}.giftway .bar{background:#ffffff1f}.giftnew{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;color:inherit;text-align:left}.giftnew .grow>*{display:block}.giftnew>.i{color:var(--gray);width:20px}.giftnew .face{width:56px;height:56px;border-radius:16px}
+/* Blätter gleiten weich herein, Neues springt kurz auf */
+dialog[open]{animation:rise .42s cubic-bezier(.32,.72,0,1)}dialog[open]::backdrop{animation:dim .3s ease-out;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}@keyframes rise{from{transform:translateY(60px);opacity:0}}@keyframes dim{from{opacity:0}}
+.won .medal{animation:pop .55s cubic-bezier(.34,1.5,.5,1) backwards}.won>div:nth-child(2) .medal{animation-delay:.1s}.won>div:nth-child(n+3) .medal{animation-delay:.2s}@keyframes pop{from{transform:scale(.4) rotate(-10deg);opacity:0}}
+button{transition:transform .18s cubic-bezier(.32,.72,0,1)}
+@media (prefers-reduced-motion:reduce){dialog[open],dialog[open]::backdrop,.won .medal{animation:none}}
