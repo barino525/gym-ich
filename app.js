@@ -9,7 +9,7 @@ const clean = raw => {
   const s = FRESH(); if (!isMap(raw)) return s;
   const days = x => isMap(x) ? Object.entries(x).filter(([d]) => /^\d{4,6}$/.test(d)) : [];
   let n = 0;
-  for (const [d, list] of days(raw.days)) if (Array.isArray(list)) s.days[d] = list.filter(isMap).slice(0, 40).map(b => ({ id: ++n, k: KINDS.some(x => x[0] === b.k) || b.k === "todo" ? b.k : "todo", ...(typeof b.name === "string" && b.name ? { name: b.name.slice(0, 60) } : {}), at: whole(b.at, 0, 1439), len: whole(b.len, 5, 960, 30), done: b.done === true, ...(Array.isArray(b.sets) ? { sets: b.sets.filter(isMap).slice(0, 30).map(x => ({ e: String(x.e ?? "").slice(0, 40), kg: tenth(x.kg, 0, 600), r: whole(x.r, 1, 100, 1) })).filter(x => x.e) } : {}), ...(cleanLog(b.log) ? { log: cleanLog(b.log) } : {}), ...(cleanMus(b.mus) ? { mus: cleanMus(b.mus), uni: cleanUni(b.uni, cleanMus(b.mus)), ex: cleanEx(b.ex, cleanMus(b.mus)) } : {}) }));
+  for (const [d, list] of days(raw.days)) if (Array.isArray(list)) s.days[d] = list.filter(isMap).slice(0, 40).map(b => ({ id: ++n, k: KINDS.some(x => x[0] === b.k) || b.k === "todo" ? b.k : "todo", ...(typeof b.name === "string" && b.name ? { name: b.name.slice(0, 60) } : {}), at: whole(b.at, 0, 1439), len: whole(b.len, 5, 960, 30), done: b.done === true, ...(b.w === true ? { w: true } : {}), ...(Array.isArray(b.sets) ? { sets: b.sets.filter(isMap).slice(0, 30).map(x => ({ e: String(x.e ?? "").slice(0, 40), kg: tenth(x.kg, 0, 600), r: whole(x.r, 1, 100, 1) })).filter(x => x.e) } : {}), ...(cleanLog(b.log) ? { log: cleanLog(b.log) } : {}), ...(cleanMus(b.mus) ? { mus: cleanMus(b.mus), uni: cleanUni(b.uni, cleanMus(b.mus)), ex: cleanEx(b.ex, cleanMus(b.mus)) } : {}) }));
   s.n = n;
   for (const [d, l] of days(raw.log)) if (isMap(l)) { s.log[d] = {}; for (const k of ["food", "sleep"]) if (l[k]) s.log[d][k] = 1; for (const [k, top] of Object.entries(LIMIT)) if (l[k]) s.log[d][k] = whole(l[k], 0, top); if (Array.isArray(l.taps)) s.log[d].taps = l.taps.filter(k => LIMIT[k]).slice(-40); }
   if (isMap(raw.weeks)) for (const [w, v] of Object.entries(raw.weeks)) if (/^\d{3,5}$/.test(w)) s.weeks[w] = whole(v, 0, 7);
@@ -194,7 +194,7 @@ const meView = (ctx, k) => {
   return `<div class="stage" style="${backOf(state.ego)}">${deco(state.card)}${mine(k)}${frameTint(state.card) ? `<i class="rim" style="box-shadow:inset 0 0 0 5px ${frameTint(state.card)}"></i>` : ""}<div class="tools"><button data-a="tab" data-t="more" aria-label="Einstellungen">${icon("more")}</button></div>${k.streak ? `<div class="flame">${icon("flame")}${k.streak} ${k.streak === 1 ? "Woche" : "Wochen"} in Folge</div>` : ""}</div>
 <div class="row" style="margin-top:14px;align-items:flex-end"><div class="grow"><div class="name">${esc(state.ego.name || "Dein Gym-Me")}</div>${state.card.motto ? `<div class="gray s">${esc(state.card.motto)}</div>` : ""}<div class="rank">${rankName(k)}</div></div><div style="text-align:right" class="num"><strong>${thousand(k.xp)} XP</strong><div class="s gray">heute ${signed(k.now)}</div></div></div>
 ${k.none ? `<button class="second wide" style="margin-top:10px" data-a="gymTo" data-v="test">Stärke-Test machen</button>` : `<div class="bar" style="margin:10px 0 6px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(k.way * 100)}" aria-label="Weg zum nächsten Rang"><i style="width:${k.way * 100}%"></i>${k.next ? '<b style="left:33.3%"></b><b style="left:66.6%"></b>' : ""}</div><div class="gray s">${sayStand(k)}${k.next ? `. ${k.next[0]} ab ${CUTS[k.r + 1]} %` : ""}</div>`}
-${quoteCard(ctx)}${todayCard(ctx)}<button class="main" style="margin-top:10px" data-a="begin">${state.live ? "Zum Training" : "Training starten"}</button>${readyCard(ctx)}
+${quoteCard(ctx)}${todayCard(ctx)}<button class="main" style="margin-top:10px" data-a="begin">${state.live ? "Zum Training" : "Training starten"}</button>${readyCard(ctx)}${moveCard(ctx)}
 <h2>Deine Körperanalyse</h2>${scan(ctx)}
 <h2>Deine wichtigsten Zahlen</h2>${keyStats(ctx)}
 <h2>Deine Werte</h2><div class="card stack">${powers(ctx).map(([name, n], i) => { const diff = diffOf(n, i); return `<div class="power ${then ? "more" : ""}"><span>${name}</span><div class="bar"><i style="width:${n ?? 0}%"></i></div><strong class="num">${n ?? "–"}</strong>${then ? `<span class="s num ${diff < 0 ? "minus" : "plus"}">${diff ? signed(diff) : ""}</span>` : ""}</div>`; }).join("")}<div class="gray s">${then ? "Rechts der Unterschied zu vor 4 Wochen. " : ""}Balance zeigt, wie gleichmäßig du deine Muskeln trainierst.</div></div>
@@ -250,7 +250,7 @@ const render = () => {
 };
 // Ändert etwas, speichert und zeigt, was es gebracht hat
 const change = (run, quiet) => {
-  const before = rankOf(ctxNow()).xp; run(); snap(ctxNow()); const won = cupSync(quiet === "Gelöscht" && "day"); save(); render(); const diff = rankOf(ctxNow()).xp - before;
+  const before = rankOf(ctxNow()).xp; run(); snap(ctxNow()); const won = cupSync(quiet === "Gelöscht" && "day"); save(); render(); shelfSoon(); const diff = rankOf(ctxNow()).xp - before;
   if (diff) toast(signed(diff) + " XP"); else if (quiet) toast(quiet); if (won.length) cupWon(won);
 };
 
